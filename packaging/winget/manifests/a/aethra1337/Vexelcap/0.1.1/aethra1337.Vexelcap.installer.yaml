@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
+
+PackageIdentifier: aethra1337.Vexelcap
+PackageVersion: 0.1.1
+InstallerType: portable
+Commands:
+- vexelcap
+ReleaseDate: 2026-12-01
+Installers:
+- Architecture: x64
+  InstallerUrl: https://github.com/aethra1337/vexelcap/releases/download/v0.1.1/vexelcap.exe
+  InstallerSha256: 2EB3B967C05C1F2A849CB87972D9BC3829D57FE8176CCC0E6AB5CDCFFF6BA8D4
+ManifestType: installer
+ManifestVersion: 1.28.0
