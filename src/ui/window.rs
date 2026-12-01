@@ -1,6 +1,7 @@
 //! Direct Win32 calls for the window processes: placement, focus, keyboard and other windows.
 
 use std::ffi::c_void;
+use std::path::{Path, PathBuf};
 
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows::core::{w, HSTRING};
@@ -9,9 +10,17 @@ use windows::Win32::Graphics::Dwm::{
     DwmGetWindowAttribute, DwmSetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS,
     DWMWA_TRANSITIONS_FORCEDISABLED,
 };
+use windows::Win32::System::Com::{
+    CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_INPROC_SERVER,
+    COINIT_APARTMENTTHREADED,
+};
 use windows::Win32::System::Threading::GetCurrentProcessId;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, MapVirtualKeyW, MAPVK_VK_TO_CHAR,
+};
+use windows::Win32::UI::Shell::{
+    FileOpenDialog, IFileOpenDialog, IShellItem, SHCreateItemFromParsingName, FOS_FORCEFILESYSTEM,
+    FOS_PATHMUSTEXIST, FOS_PICKFOLDERS, SIGDN_FILESYSPATH,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId,
@@ -90,6 +99,47 @@ impl NativeWindow {
                 SWP_NOACTIVATE,
             )
         };
+    }
+
+    /// Shows the Windows folder picker over this window, starting in `start`. Returns `None`
+    /// when the user cancels or the dialog cannot be shown.
+    pub fn pick_folder(self, start: &Path, title: &str) -> Option<PathBuf> {
+        // SAFETY: initialises COM for this thread; winit may already have done so, in which
+        // case the call fails harmlessly and is not balanced by CoUninitialize below.
+        let initialised = unsafe { CoInitializeEx(None, COINIT_APARTMENTTHREADED) }.is_ok();
+        let picked = self.show_folder_dialog(start, title).ok();
+        if initialised {
+            // SAFETY: balances the successful CoInitializeEx above on the same thread.
+            unsafe { CoUninitialize() };
+        }
+        picked
+    }
+
+    fn show_folder_dialog(self, start: &Path, title: &str) -> windows::core::Result<PathBuf> {
+        // SAFETY: creates the system file dialog; COM is initialised on this thread.
+        let dialog: IFileOpenDialog =
+            unsafe { CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER) }?;
+        // SAFETY: plain calls on a live dialog object; the strings outlive the calls.
+        unsafe {
+            let options = dialog.GetOptions()?;
+            dialog
+                .SetOptions(options | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST)?;
+            dialog.SetTitle(&HSTRING::from(title))?;
+            let start = HSTRING::from(start.as_os_str());
+            if let Ok(folder) = SHCreateItemFromParsingName::<_, _, IShellItem>(&start, None) {
+                // A missing start folder only means the dialog opens elsewhere.
+                let _ = dialog.SetFolder(&folder);
+            }
+            // Fails with ERROR_CANCELLED when the user closes the dialog.
+            dialog.Show(self.hwnd())?;
+            let name = dialog.GetResult()?.GetDisplayName(SIGDN_FILESYSPATH)?;
+            let path = name.to_string();
+            // The name was allocated by the shell for the caller to free.
+            CoTaskMemFree(Some(name.0 as *const c_void));
+            Ok(PathBuf::from(
+                path.map_err(|_| windows::core::Error::from_win32())?,
+            ))
+        }
     }
 
     /// Whether the window currently occupies exactly the given screen area.

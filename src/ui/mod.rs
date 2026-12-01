@@ -273,6 +273,7 @@ struct SettingsApp {
     /// Windows opens the Snipping Tool on PrintScreen.
     snipping: bool,
     message: Option<String>,
+    window: NativeWindow,
 }
 
 impl SettingsApp {
@@ -295,6 +296,7 @@ impl SettingsApp {
             autostart: autostart::is_enabled(),
             snipping: printscreen::opens_snipping_tool(),
             message: None,
+            window,
         };
         app.register_hotkeys();
         Ok(app)
@@ -419,7 +421,9 @@ impl eframe::App for SettingsApp {
                         }
                     }
                 }
-                Tab::Saving => save = settings::show_export(ui, &mut self.config.export),
+                Tab::Saving => {
+                    save = settings::show_export(ui, &mut self.config.export, self.window)
+                }
                 Tab::General => {
                     language = settings::show_language(ui, self.config.language);
                     ui.add_space(8.0);

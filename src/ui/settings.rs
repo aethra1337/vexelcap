@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use eframe::egui;
 
-use super::window;
+use super::window::{self, NativeWindow};
 use crate::app::Action;
 use crate::config::{ExportConfig, HotkeyConfig, OnlineConfig};
 use crate::export::{self, FileFormat, Timestamp};
@@ -159,7 +159,8 @@ impl HotkeySettings {
 }
 
 /// Save settings. Returns true when the change should be written to disk.
-pub fn show_export(ui: &mut egui::Ui, export: &mut ExportConfig) -> bool {
+/// `window` owns the folder picker, so that it stays in front of the settings window.
+pub fn show_export(ui: &mut egui::Ui, export: &mut ExportConfig, window: NativeWindow) -> bool {
     let text = i18n::text();
     let mut save = false;
     ui.strong(text.saving);
@@ -178,12 +179,19 @@ pub fn show_export(ui: &mut egui::Ui, export: &mut ExportConfig) -> bool {
                 let edit = ui.add(
                     egui::TextEdit::singleline(&mut folder)
                         .hint_text(hint)
-                        .desired_width(320.0),
+                        // Leaves room for both buttons; long paths scroll inside the field.
+                        .desired_width(230.0),
                 );
                 if edit.changed() {
                     export.folder = (!folder.is_empty()).then(|| PathBuf::from(folder));
                 }
                 save |= edit.lost_focus();
+                if ui.button(text.change_folder).clicked() {
+                    if let Some(path) = window.pick_folder(&export.folder(), text.choose_folder) {
+                        export.folder = Some(path);
+                        save = true;
+                    }
+                }
                 if ui.button(text.open_folder).clicked() {
                     let path = export.folder();
                     // Opening the folder is a convenience; failures are not worth a message.

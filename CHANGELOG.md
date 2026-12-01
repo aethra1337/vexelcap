@@ -6,6 +6,11 @@ All notable changes to Vexelcap are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A **Change…** button in Settings → Saving opens the Windows folder picker to choose the
+  save folder.
+
 ## [0.1.0] - 2026-12-01
 
 First public release (unsigned pre-release).
