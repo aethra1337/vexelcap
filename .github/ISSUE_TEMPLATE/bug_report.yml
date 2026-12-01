@@ -1,0 +1,50 @@
+name: Bug report
+description: Something does not work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please don't attach screenshots that show private information.
+        Security problems go to [private reporting](https://github.com/aethra1337/vexelcap/security/advisories/new) instead.
+  - type: input
+    id: version
+    attributes:
+      label: Vexelcap version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows version
+      description: Press Win+R, type `winver` and copy the version line.
+      placeholder: "Windows 11 24H2 (build 26100)"
+    validations:
+      required: true
+  - type: input
+    id: displays
+    attributes:
+      label: Displays and scaling
+      placeholder: "One 1920x1080 monitor at 100%"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Press Alt+Shift+S
+        2. Click a window
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Error messages or other details
+      description: The text of any notification or error dialog helps a lot.

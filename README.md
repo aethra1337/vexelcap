@@ -175,6 +175,12 @@ src/
 
 </details>
 
+## Contributing
+
+Bug reports, ideas and pull requests are welcome – see [CONTRIBUTING.md](CONTRIBUTING.md).
+Changes are listed in [CHANGELOG.md](CHANGELOG.md); security problems go to
+[SECURITY.md](SECURITY.md).
+
 ## License
 
 [MIT](LICENSE) © 2026 aethra1337
