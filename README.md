@@ -1,7 +1,8 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-dark.png">
-    <img src="docs/images/logo-light.png" alt="Vexelcap" width="480">
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/aethra1337/vexelcap/main/docs/images/logo-light.png">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/aethra1337/vexelcap/main/docs/images/logo-dark.png">
+    <img src="https://raw.githubusercontent.com/aethra1337/vexelcap/main/docs/images/logo-light.png" alt="Vexelcap" width="480">
   </picture>
 </p>
 
@@ -19,7 +20,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/editor.png" alt="Selecting a window and annotating it in Vexelcap" width="760">
+  <img src="docs/images/demo.gif" alt="Press Alt+Shift+S, click a window, annotate it and copy it with Ctrl+C" width="800">
 </p>
 
 ## Features
