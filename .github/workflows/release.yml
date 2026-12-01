@@ -1,6 +1,6 @@
 # Builds and checks every push; a tag such as v0.1.0 also signs the exe and publishes a release.
-# Until SignPath is configured (SIGNPATH_PROJECT_SLUG unset), a tag publishes an unsigned
-# pre-release instead, which SignPath's open-source programme requires before it signs.
+# While SignPath is not configured (SIGNPATH_PROJECT_SLUG unset), a tag publishes the unsigned
+# exe as a normal release instead.
 #
 # Signing uses SignPath.io (free for open-source projects). Configure once in the repository:
 #   Secret    SIGNPATH_API_TOKEN            API token of a SignPath CI user
@@ -131,10 +131,9 @@ jobs:
           $notes = $notes.Replace("{{VERSION}}", "${{ github.ref_name }}").Replace("{{SHA256}}", $hash)
           Set-Content -Encoding utf8 release-notes.md $notes
 
-      - name: Publish pre-release
+      - name: Publish unsigned release
         uses: softprops/action-gh-release@v2
         with:
-          prerelease: true
           body_path: release-notes.md
           files: |
             unsigned/vexelcap.exe

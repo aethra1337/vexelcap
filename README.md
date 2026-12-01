@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/aethra1337/vexelcap/actions/workflows/release.yml"><img src="https://github.com/aethra1337/vexelcap/actions/workflows/release.yml/badge.svg" alt="Build"></a>
-  <a href="https://github.com/aethra1337/vexelcap/releases"><img src="https://img.shields.io/github/v/release/aethra1337/vexelcap?color=FF6B35&label=release" alt="Release"></a>
+  <a href="https://github.com/aethra1337/vexelcap/releases"><img src="https://img.shields.io/github/v/release/aethra1337/vexelcap?include_prereleases&color=FF6B35&label=release" alt="Release"></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-1A1A1A?logo=windows" alt="Windows 10 | 11">
   <img src="https://img.shields.io/badge/made%20with-Rust-1A1A1A?logo=rust" alt="Made with Rust">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-FF6B35" alt="MIT license"></a>
@@ -46,17 +46,15 @@ Get `vexelcap.exe` from the [Releases](https://github.com/aethra1337/vexelcap/re
 run it – there is nothing to install. Vexelcap shows a short notice and moves to the tray.
 Start it again to open the settings.
 
-Releases are built by GitHub Actions and come with `SHA256SUMS.txt`. Releases are signed
-through SignPath once the project is approved; until then they are published as unsigned
-pre-releases.
+Releases are built from the tagged source by GitHub Actions and come with `SHA256SUMS.txt`,
+so you can check that your download is the file CI built:
 
 ```powershell
 Get-FileHash .\vexelcap.exe -Algorithm SHA256
-Get-AuthenticodeSignature .\vexelcap.exe
 ```
 
-A new release can trigger a SmartScreen "unrecognized app" warning for its first days, until
-enough people have downloaded the signed file. If Microsoft Defender flags it, see
+The exe is not code-signed. If Windows SmartScreen shows an "unrecognized app" warning, choose
+**More info → Run anyway**. If Microsoft Defender flags it, see
 [docs/defender-false-positive.md](docs/defender-false-positive.md).
 
 ## Usage
@@ -105,17 +103,12 @@ requested by the user or the person installing or operating it. The only such re
 (the image is published on x0.at); both are described above, and both are covered by the
 privacy policies of those services.
 
-## Code signing policy
+## Code signing
 
-Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
-[SignPath Foundation](https://signpath.org).
-
-- Committers and reviewers: [aethra1337](https://github.com/aethra1337)
-- Approvers: [aethra1337](https://github.com/aethra1337)
-
-Release binaries are built from this repository by
-[GitHub Actions](.github/workflows/release.yml) and signed only after manual approval of each
-signing request. Changes from people outside the team are reviewed before they are merged.
+Releases are not code-signed for now. Every release exe is built from this repository by
+[GitHub Actions](.github/workflows/release.yml), and its SHA-256 is published with the release.
+Changes from people outside the maintainer team
+([aethra1337](https://github.com/aethra1337)) are reviewed before they are merged.
 
 ## Building from source
 
@@ -167,11 +160,11 @@ src/
 
 1. Bump `version` in `Cargo.toml`.
 2. `git tag v0.2.0 && git push --tags`
-3. [.github/workflows/release.yml](.github/workflows/release.yml) builds, tests, signs and
-   timestamps the exe through SignPath, then publishes the release. SignPath setup is described
-   at the top of that file.
-4. Submit the signed exe to Microsoft as described in
-   [docs/defender-false-positive.md](docs/defender-false-positive.md).
+3. [.github/workflows/release.yml](.github/workflows/release.yml) builds and tests the exe and
+   publishes it with `SHA256SUMS.txt`. The workflow can also sign through SignPath; that path
+   turns on once the `SIGNPATH_*` settings described at the top of the file exist.
+4. Submit the exe to Microsoft as described in
+   [docs/defender-false-positive.md](docs/defender-false-positive.md) to build reputation.
 
 </details>
 

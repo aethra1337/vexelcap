@@ -47,6 +47,6 @@ one restores what it changes.
 - **Network access** happens only on an explicit user action and must be documented in the
   README's privacy section.
 
-All changes from people outside the maintainer team are reviewed before they are merged, as
-required by the [code signing policy](README.md#code-signing-policy). By contributing you agree
+All changes from people outside the maintainer team are reviewed before they are merged. By
+contributing you agree
 that your work is released under the [MIT license](LICENSE).

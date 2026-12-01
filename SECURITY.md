@@ -21,8 +21,6 @@ Download Vexelcap only from the
 
 ```powershell
 Get-FileHash .\vexelcap.exe -Algorithm SHA256
-Get-AuthenticodeSignature .\vexelcap.exe
 ```
 
-Signed releases are signed through SignPath with a certificate issued to SignPath Foundation;
-see the [code signing policy](README.md#code-signing-policy).
+Releases are not code-signed for now; the published hash is how you verify a download.
