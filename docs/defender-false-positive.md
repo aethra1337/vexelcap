@@ -1,20 +1,21 @@
-# Microsoft Defender yanlış alarm bildirimi
+# Reporting a Microsoft Defender false positive
 
-Her sürümden sonra imzalı `vexelcap.exe` dosyasını Microsoft'a "yanlış alarm" olarak gönderin.
-Defender engellemese bile göndermek, SmartScreen itibarının daha hızlı oluşmasına yardım eder.
+After every release, submit the signed `vexelcap.exe` to Microsoft as a false positive. Even if
+Defender does not block it, a submission helps the file build SmartScreen reputation sooner.
 
-## Adımlar
+## Steps
 
-1. <https://www.microsoft.com/wdsi/filesubmission> adresine gidin.
-2. **Software developer** seçeneğini seçin ve Microsoft hesabıyla giriş yapın.
-3. Ürün olarak **Microsoft Defender Antivirus (Windows 10/11)** seçin.
-4. GitHub sürümündeki imzalı `vexelcap.exe` dosyasını yükleyin (yerelde derlediğinizi değil).
-5. **Incorrectly detected as malware/malicious** seçeneğini işaretleyin.
-6. Tespit adı varsa (ör. `Trojan:Win32/Wacatac`) Defender geçmişinden kopyalayıp yazın.
-7. Aşağıdaki metni açıklama alanına yapıştırıp `{…}` alanlarını doldurun.
-8. Gönderim numarasını sürüm notlarına veya bir issue'ya not edin.
+1. Open <https://www.microsoft.com/wdsi/filesubmission>.
+2. Choose **Software developer** and sign in with a Microsoft account.
+3. Select **Microsoft Defender Antivirus (Windows 10/11)** as the product.
+4. Upload the signed `vexelcap.exe` from the GitHub release (not a local build).
+5. Tick **Incorrectly detected as malware/malicious**.
+6. If there is a detection name (for example `Trojan:Win32/Wacatac`), copy it from the Defender
+   protection history.
+7. Paste the text below into the description and fill in the `{…}` fields.
+8. Note the submission number in the release notes or an issue.
 
-## Açıklama metni (İngilizce)
+## Description text
 
 ```text
 Vexelcap {VERSION} is an open-source screenshot and annotation tool for Windows.
@@ -42,8 +43,10 @@ using the Windows WinHTTP API.
 Detection name: {DETECTION or "none - submitted for reputation"}
 ```
 
-## Ek bilgiler
+## Good to know
 
-- Microsoft genellikle 1-3 iş günü içinde yanıt verir; sonuç e-postayla gelir.
-- Sonuç "Not malware" ise yeni tanımlar indirildikten sonra (`Update-MpSignature`) uyarı kalkar.
-- SmartScreen uyarısı (mavi pencere) ayrı bir itibar sistemidir; imzalı dosya indirildikçe azalır.
+- Microsoft usually answers within 1–3 business days by email.
+- If the verdict is "Not malware", the warning disappears once new definitions are installed
+  (`Update-MpSignature`).
+- The SmartScreen warning (blue window) is a separate reputation system; it fades as the signed
+  file is downloaded more often.

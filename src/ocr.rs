@@ -11,7 +11,10 @@ use crate::net;
 
 const HOST: &str = "lensfrontend-pa.googleapis.com";
 const PATH: &str = "/v1/crupload";
-/// The public key ScreenForge ships; users can set their own in the settings.
+/// Not a secret of this project: the public key that ScreenForge publishes in its open-source
+/// code for the same Lens endpoint. It is tied to no account of ours, so there is nothing to
+/// rotate; if Google disables it, users can enter their own key in the settings, which is
+/// stored only in their local config file.
 pub const DEFAULT_API_KEY: &str = "AIzaSyDr2UxVnv_U85AbhhY8XSHSIavUW0DC-sY";
 
 const PLATFORM_WEB: u64 = 3;
