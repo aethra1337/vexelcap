@@ -1,0 +1,107 @@
+# Builds and checks every push; a tag such as v0.1.0 also signs the exe and publishes a release.
+#
+# Signing uses SignPath.io (free for open-source projects). Configure once in the repository:
+#   Secret    SIGNPATH_API_TOKEN            API token of a SignPath CI user
+#   Variable  SIGNPATH_ORGANIZATION_ID      SignPath organization id
+#   Variable  SIGNPATH_PROJECT_SLUG         e.g. vexelcap
+#   Variable  SIGNPATH_SIGNING_POLICY_SLUG  e.g. release-signing
+# The artifact configuration to paste into SignPath is in .signpath/artifact-configuration.xml.
+# SignPath adds an RFC 3161 timestamp, so the signature stays valid after the certificate expires.
+
+name: Build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Format
+        run: cargo fmt --check
+
+      - name: Lint
+        run: cargo clippy --all-targets -- -D warnings
+
+      - name: Test
+        run: cargo test
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Check size and metadata
+        shell: pwsh
+        run: |
+          $exe = Get-Item target/release/vexelcap.exe
+          "Size: {0:N2} MB" -f ($exe.Length / 1MB)
+          if ($exe.Length -gt 8MB) { throw "vexelcap.exe is larger than 8 MB" }
+          $info = $exe.VersionInfo
+          if ($info.ProductName -ne "Vexelcap") { throw "version resource is missing" }
+          $info | Format-List ProductName, FileVersion, CompanyName, LegalCopyright
+
+      - name: Upload unsigned exe
+        id: upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: vexelcap-unsigned
+          path: target/release/vexelcap.exe
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sign with SignPath
+        uses: signpath/github-action-submit-signing-request@v1
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ needs.build.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+
+      - name: Verify signature and write release notes
+        shell: pwsh
+        run: |
+          $exe = Get-Item signed/vexelcap.exe
+          $signature = Get-AuthenticodeSignature $exe
+          if ($signature.Status -ne "Valid") { throw "signature is $($signature.Status)" }
+          if (-not $signature.TimeStamperCertificate) { throw "signature has no timestamp" }
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
+          "$hash  vexelcap.exe" | Set-Content -Encoding ascii signed/SHA256SUMS.txt
+          $notes = Get-Content docs/release-notes-template.md -Raw
+          $notes = $notes.Replace("{{VERSION}}", "${{ github.ref_name }}").Replace("{{SHA256}}", $hash)
+          $notes = $notes.Replace("{{SIGNER}}", $signature.SignerCertificate.Subject)
+          Set-Content -Encoding utf8 release-notes.md $notes
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          body_path: release-notes.md
+          files: |
+            signed/vexelcap.exe
+            signed/SHA256SUMS.txt
