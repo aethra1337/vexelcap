@@ -6,10 +6,16 @@ All notable changes to Vexelcap are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-01
+
 ### Added
 
 - A **Change…** button in Settings → Saving opens the Windows folder picker to choose the
   save folder.
+
+### Changed
+
+- Releases are published as normal, unsigned releases with SHA-256 checksums.
 
 ## [0.1.0] - 2026-12-01
 
@@ -31,5 +37,6 @@ First public release (unsigned pre-release).
 - English and Turkish interface, following the Windows language on first start.
 - GitHub Actions build with formatting, linting, tests, size check and release publishing.
 
-[Unreleased]: https://github.com/aethra1337/vexelcap/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/aethra1337/vexelcap/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/aethra1337/vexelcap/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/aethra1337/vexelcap/releases/tag/v0.1.0
