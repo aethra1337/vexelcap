@@ -1,4 +1,6 @@
 # Builds and checks every push; a tag such as v0.1.0 also signs the exe and publishes a release.
+# Until SignPath is configured (SIGNPATH_PROJECT_SLUG unset), a tag publishes an unsigned
+# pre-release instead, which SignPath's open-source programme requires before it signs.
 #
 # Signing uses SignPath.io (free for open-source projects). Configure once in the repository:
 #   Secret    SIGNPATH_API_TOKEN            API token of a SignPath CI user
@@ -64,7 +66,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_PROJECT_SLUG != ''
     needs: build
     runs-on: windows-latest
     permissions:
@@ -105,3 +107,35 @@ jobs:
           files: |
             signed/vexelcap.exe
             signed/SHA256SUMS.txt
+
+  prerelease:
+    if: startsWith(github.ref, 'refs/tags/v') && vars.SIGNPATH_PROJECT_SLUG == ''
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: vexelcap-unsigned
+          path: unsigned
+
+      - name: Write checksums and release notes
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash unsigned/vexelcap.exe -Algorithm SHA256).Hash
+          "$hash  vexelcap.exe" | Set-Content -Encoding ascii unsigned/SHA256SUMS.txt
+          $notes = Get-Content docs/unsigned-release-notes-template.md -Raw
+          $notes = $notes.Replace("{{VERSION}}", "${{ github.ref_name }}").Replace("{{SHA256}}", $hash)
+          Set-Content -Encoding utf8 release-notes.md $notes
+
+      - name: Publish pre-release
+        uses: softprops/action-gh-release@v2
+        with:
+          prerelease: true
+          body_path: release-notes.md
+          files: |
+            unsigned/vexelcap.exe
+            unsigned/SHA256SUMS.txt

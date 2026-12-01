@@ -45,7 +45,9 @@ Get `vexelcap.exe` from the [Releases](https://github.com/aethra1337/vexelcap/re
 run it – there is nothing to install. Vexelcap shows a short notice and moves to the tray.
 Start it again to open the settings.
 
-Each release is signed and comes with `SHA256SUMS.txt`:
+Releases are built by GitHub Actions and come with `SHA256SUMS.txt`. Releases are signed
+through SignPath once the project is approved; until then they are published as unsigned
+pre-releases.
 
 ```powershell
 Get-FileHash .\vexelcap.exe -Algorithm SHA256
@@ -93,6 +95,26 @@ Vexelcap goes online for exactly two buttons and nothing else:
 
 It writes to the registry only when you turn on **Start with Windows** or hand the PrintScreen
 key to Vexelcap.
+
+### Privacy policy
+
+This program will not transfer any information to other networked systems unless specifically
+requested by the user or the person installing or operating it. The only such requests are the
+**Copy text** button (the selected image goes to Google's Lens service) and the **Upload** button
+(the image is published on x0.at); both are described above, and both are covered by the
+privacy policies of those services.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by
+[SignPath Foundation](https://signpath.org).
+
+- Committers and reviewers: [aethra1337](https://github.com/aethra1337)
+- Approvers: [aethra1337](https://github.com/aethra1337)
+
+Release binaries are built from this repository by
+[GitHub Actions](.github/workflows/release.yml) and signed only after manual approval of each
+signing request. Changes from people outside the team are reviewed before they are merged.
 
 ## Building from source
 
