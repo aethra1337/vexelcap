@@ -16,7 +16,7 @@ ab_glyph = "0.2"
 arboard = { version = "3", default-features = false, features = ["image-data"] }
 # default_fonts is intentionally disabled: a Windows system font is loaded at runtime.
 eframe = { version = "0.29", default-features = false, features = ["glow"] }
-global-hotkey = "0.10"
+global-hotkey = "0.11"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
 mimalloc = { version = "0.1", default-features = false }
 raw-window-handle = "0.6"
