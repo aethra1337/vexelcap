@@ -24,6 +24,9 @@ pub enum AppError {
     #[error("{}: {}", pick("ağ hatası", "network error"), .0)]
     Network(String),
 
+    #[error("{}: {}", pick("metin tanınamadı", "text recognition failed"), .0)]
+    Ocr(String),
+
     #[error("{}", pick("görüntüde metin bulunamadı", "no text found in the image"))]
     NoText,
 

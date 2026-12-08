@@ -22,6 +22,36 @@ pub struct Region {
     pub height: u32,
 }
 
+/// A rectangle on the virtual desktop, in physical screen pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct ScreenArea {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+}
+
+impl Frame {
+    /// The part of `area` that this frame shows, in its own pixel coordinates.
+    pub fn region_of(&self, area: ScreenArea) -> Option<Region> {
+        let (width, height) = self.image.dimensions();
+        let clip = |start: i32, length: u32, origin: i32, limit: u32| {
+            let from = (i64::from(start) - i64::from(origin)).clamp(0, i64::from(limit));
+            let to = (i64::from(start) + i64::from(length) - i64::from(origin))
+                .clamp(0, i64::from(limit));
+            Some((u32::try_from(from).ok()?, u32::try_from(to - from).ok()?))
+        };
+        let (x, w) = clip(area.x, area.width, self.origin_x, width)?;
+        let (y, h) = clip(area.y, area.height, self.origin_y, height)?;
+        (w > 0 && h > 0).then_some(Region {
+            x,
+            y,
+            width: w,
+            height: h,
+        })
+    }
+}
+
 /// Copies a part of an image; `None` if the region is empty or reaches outside it.
 pub fn crop(image: &RgbaImage, region: Region) -> Option<RgbaImage> {
     let right = region.x.checked_add(region.width)?;
@@ -79,6 +109,50 @@ pub mod mock {
 mod tests {
     use super::mock::MockBackend;
     use super::*;
+
+    #[test]
+    fn screen_areas_are_clipped_to_the_frame() {
+        // A second monitor on the left: the desktop starts at x = -1920.
+        let frame = Frame {
+            origin_x: -1920,
+            origin_y: 0,
+            image: RgbaImage::new(3840, 1080),
+        };
+        let area = ScreenArea {
+            x: -100,
+            y: 50,
+            width: 300,
+            height: 200,
+        };
+        let region = frame.region_of(area);
+        assert_eq!(
+            region,
+            Some(Region {
+                x: 1820,
+                y: 50,
+                width: 300,
+                height: 200
+            })
+        );
+        // Partly outside: only the visible part; completely outside: nothing.
+        let partly = ScreenArea {
+            x: 1800,
+            y: 1000,
+            width: 400,
+            height: 400,
+        };
+        assert_eq!(
+            frame.region_of(partly),
+            Some(Region {
+                x: 3720,
+                y: 1000,
+                width: 120,
+                height: 80
+            })
+        );
+        let outside = ScreenArea { x: 5000, ..partly };
+        assert_eq!(frame.region_of(outside), None);
+    }
 
     #[test]
     fn swaps_red_and_blue_and_forces_opacity() {

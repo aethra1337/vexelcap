@@ -82,6 +82,7 @@ pub enum Command {
 pub fn tool_label(tool: Tool) -> &'static str {
     let text = i18n::text();
     match tool {
+        Tool::Select => text.tool_select,
         Tool::Arrow => text.tool_arrow,
         Tool::Rect => text.tool_rect,
         Tool::Ellipse => text.tool_ellipse,
@@ -97,6 +98,7 @@ pub fn tool_label(tool: Tool) -> &'static str {
 /// The key that selects a tool while editing.
 pub fn tool_key(tool: Tool) -> egui::Key {
     match tool {
+        Tool::Select => egui::Key::V,
         Tool::Arrow => egui::Key::A,
         Tool::Rect => egui::Key::R,
         Tool::Ellipse => egui::Key::E,

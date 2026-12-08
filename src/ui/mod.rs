@@ -26,7 +26,7 @@ use crate::annotate::Font;
 use crate::app::{self, Action, Request, APP_NAME};
 use crate::config::{Config, HotkeyConfig};
 use crate::error::AppError;
-use crate::export::SystemClipboard;
+use crate::export::{ClipboardSink, SystemClipboard};
 use crate::hotkey::{self, HotkeyService};
 use crate::i18n::{self, fill};
 use crate::ipc::{self, Outcome};
@@ -110,6 +110,8 @@ struct OverlayApp {
     hotkeys: HotkeyService,
     escape: std::sync::Arc<std::sync::atomic::AtomicBool>,
     frames: u32,
+    /// The config changed in a way `remember_choices` cannot see by comparing.
+    unsaved: bool,
 }
 
 impl OverlayApp {
@@ -162,12 +164,18 @@ impl OverlayApp {
             hotkeys,
             escape,
             frames: 0,
+            unsaved: false,
         })
     }
 
     fn complete(&mut self, finish: Finish, image: RgbaImage) -> ! {
         self.window.hide();
         self.hotkeys.release_escape();
+        // Only a finished capture becomes the region that "capture last region" repeats.
+        if let Some(area) = self.overlay.selected_area() {
+            self.config.last_region = Some(area);
+            self.unsaved = true;
+        }
         self.remember_choices();
         let request = match finish {
             Finish::Copy => Request::Copy(image),
@@ -192,7 +200,10 @@ impl OverlayApp {
     fn remember_choices(&mut self) {
         let editor = self.overlay.tools().into();
         let confirmed = self.overlay.upload_confirmed();
-        if self.config.editor != editor || self.config.online.upload_confirmed != confirmed {
+        let changed = self.config.editor != editor
+            || self.config.online.upload_confirmed != confirmed
+            || std::mem::take(&mut self.unsaved);
+        if changed {
             self.config.editor = editor;
             self.config.online.upload_confirmed = confirmed;
             // Losing these preferences is harmless.
@@ -289,7 +300,7 @@ impl SettingsApp {
         let mut app = Self {
             config,
             config_path,
-            hotkeys: HotkeyService::new(|_| {}, || {})?,
+            hotkeys: HotkeyService::new(crate::daemon::forward, || {})?,
             hotkey_failures: Vec::new(),
             shortcuts: HotkeySettings::default(),
             tab: Tab::Hotkeys,
@@ -442,6 +453,18 @@ impl eframe::App for SettingsApp {
                     }
                     ui.add_space(12.0);
                     save = settings::show_online(ui, &mut self.config.online);
+                    ui.add_space(12.0);
+                    if ui
+                        .button(text.copy_diagnostics)
+                        .on_hover_text(text.diagnostics_hint)
+                        .clicked()
+                    {
+                        let copied = SystemClipboard.copy_text(&crate::log::diagnostics());
+                        self.message = Some(match copied {
+                            Ok(()) => text.diagnostics_copied.to_owned(),
+                            Err(err) => err.to_string(),
+                        });
+                    }
                 }
             });
         });

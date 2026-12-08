@@ -29,7 +29,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 use crate::app::{self, Action};
 use crate::capture::gdi::GdiBackend;
-use crate::capture::CaptureBackend;
+use crate::capture::{self, CaptureBackend};
 use crate::config::Config;
 use crate::error::AppError;
 use crate::export::SystemClipboard;
@@ -45,8 +45,13 @@ const MUTEX_NAME: PCWSTR = w!("Local\\Vexelcap.Background");
 const WM_WAKE: u32 = WM_APP + 1;
 /// Posted by a second instance: the user started Vexelcap again.
 const WM_OPEN_SETTINGS: u32 = WM_APP + 2;
+/// Posted by the settings window, which holds the shortcuts while it is open; WPARAM is the
+/// position of the action in `Action::ALL`.
+const WM_RUN_ACTION: u32 = WM_APP + 3;
 /// Time for the tray menu to fade out before the screen is captured.
 const MENU_SETTLE: Duration = Duration::from_millis(250);
+/// Wait of the delayed region capture; longer than a notification stays on screen.
+const LATER_DELAY: Duration = Duration::from_secs(3);
 
 enum Task {
     Run(Action, Duration),
@@ -58,7 +63,8 @@ enum Task {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Child {
     Overlay,
-    Fullscreen,
+    /// A capture copied straight to the clipboard, without a window.
+    Direct,
     Settings,
 }
 
@@ -92,7 +98,10 @@ struct Daemon {
     config_path: Option<PathBuf>,
     hotkeys: HotkeyService,
     tray: TrayService,
+    /// The capture running now, if any.
     busy: Option<Child>,
+    /// The settings window is open; captures can still run meanwhile.
+    settings_open: bool,
 }
 
 impl Daemon {
@@ -114,9 +123,28 @@ impl Daemon {
         if self.busy.is_some() {
             return;
         }
+        let text = i18n::text();
+        // The window in front and the last region are read now, before anything moves.
+        let area = match action {
+            Action::CaptureWindow => match capture::gdi::foreground_window_area() {
+                Some(area) => Some(area),
+                None => return toast::show(text.no_window),
+            },
+            Action::RepeatRegion => {
+                let saved = self.config_path.as_deref().map(Config::load);
+                match saved
+                    .and_then(Result::ok)
+                    .and_then(|config| config.last_region)
+                {
+                    Some(area) => Some(area),
+                    None => return toast::show(text.no_last_region),
+                }
+            }
+            Action::CaptureRegion | Action::CaptureFullscreen => None,
+        };
         let child = match action {
             Action::CaptureRegion => Child::Overlay,
-            Action::CaptureFullscreen => Child::Fullscreen,
+            _ => Child::Direct,
         };
         self.busy = Some(child);
         let spawned = thread::Builder::new()
@@ -126,8 +154,12 @@ impl Daemon {
                     GdiBackend.wait_for_compositor();
                     thread::sleep(settle);
                 }
-                let outcome = match child {
-                    Child::Fullscreen => {
+                let outcome = match (child, area) {
+                    (Child::Direct, Some(area)) => {
+                        let copied = app::copy_area(&mut GdiBackend, &mut SystemClipboard, area);
+                        Some(copied.map_or_else(|e| Outcome::Failed(e.to_string()), Outcome::Done))
+                    }
+                    (Child::Direct, None) => {
                         let copied = app::copy_fullscreen(&mut GdiBackend, &mut SystemClipboard);
                         Some(copied.map_or_else(|e| Outcome::Failed(e.to_string()), Outcome::Done))
                     }
@@ -141,11 +173,12 @@ impl Daemon {
     }
 
     fn open_settings(&mut self) {
-        if self.busy.is_some() {
+        if self.settings_open {
             return;
         }
-        self.busy = Some(Child::Settings);
-        // The settings window records new shortcuts, so ours must not swallow the keys.
+        self.settings_open = true;
+        // The settings window holds the shortcuts while it is open, to record new ones and to
+        // check that they are free; it passes presses of the current ones on to us.
         self.hotkeys.suspend();
         let spawned = thread::Builder::new()
             .name("settings".to_owned())
@@ -156,17 +189,22 @@ impl Daemon {
                 queue(Task::Finished(Child::Settings, outcome));
             });
         if spawned.is_err() {
-            self.busy = None;
+            self.settings_open = false;
             self.register_hotkeys();
         }
     }
 
     fn finished(&mut self, child: Child, outcome: Option<Outcome>) {
-        self.busy = None;
         if child == Child::Settings {
+            self.settings_open = false;
             self.reload();
+        } else {
+            self.busy = None;
         }
         if let Some(outcome) = outcome {
+            if let Outcome::Failed(reason) = &outcome {
+                crate::log::error(reason);
+            }
             toast::show(outcome.message());
         }
     }
@@ -216,6 +254,9 @@ impl Daemon {
 
     fn register_hotkeys(&mut self) {
         let failures = self.hotkeys.apply(&self.config.hotkeys);
+        for (action, err) in &failures {
+            crate::log::error(&format!("{action:?}: {err}"));
+        }
         if let Some((action, err)) = failures.first() {
             toast::show(&format!("{}: {err}", action.label()));
         }
@@ -274,11 +315,16 @@ unsafe extern "system" fn window_proc(
     lparam: LPARAM,
 ) -> LRESULT {
     match msg {
-        WM_WAKE | WM_OPEN_SETTINGS => {
-            if msg == WM_OPEN_SETTINGS {
-                if let Some(sender) = TASKS.get() {
-                    let _ = sender.send(Task::OpenSettings);
-                }
+        WM_WAKE | WM_OPEN_SETTINGS | WM_RUN_ACTION => {
+            let task = match msg {
+                WM_OPEN_SETTINGS => Some(Task::OpenSettings),
+                WM_RUN_ACTION => Action::ALL
+                    .get(wparam.0)
+                    .map(|action| Task::Run(*action, Duration::ZERO)),
+                _ => None,
+            };
+            if let (Some(sender), Some(task)) = (TASKS.get(), task) {
+                let _ = sender.send(task);
             }
             let drained = STATE.with(|state| match state.try_borrow_mut() {
                 Ok(mut state) => {
@@ -297,6 +343,24 @@ unsafe extern "system" fn window_proc(
         }
         // SAFETY: default handling for our own window.
         _ => unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) },
+    }
+}
+
+/// Asks the background process to run `action`; used by the settings window, which holds the
+/// shortcuts while it is open.
+pub fn forward(action: Action) {
+    let Some(index) = Action::ALL.iter().position(|a| *a == action) else {
+        return;
+    };
+    // SAFETY: looks up a message-only window by its class name.
+    if let Ok(window) = unsafe { FindWindowExW(HWND_MESSAGE, None, CLASS_NAME, PCWSTR::null()) } {
+        // The key press gave this process the right to come to the front; the capture window
+        // needs it next.
+        // SAFETY: plain calls without pointers; posting a message to the background window.
+        unsafe {
+            let _ = AllowSetForegroundWindow(ASFW_ANY);
+            let _ = PostMessageW(window, WM_RUN_ACTION, WPARAM(index), LPARAM(0));
+        }
     }
 }
 
@@ -372,6 +436,10 @@ pub fn run(autostarted: bool) -> Result<(), AppError> {
     let hotkeys = HotkeyService::new(|action| queue(Task::Run(action, Duration::ZERO)), || {})?;
     let tray = TrayService::new(|command| match command {
         TrayCommand::Run(action) => queue(Task::Run(action, MENU_SETTLE)),
+        TrayCommand::Later => {
+            toast::show(i18n::text().capture_soon);
+            queue(Task::Run(Action::CaptureRegion, LATER_DELAY));
+        }
         TrayCommand::Click => queue(Task::Run(Action::CaptureRegion, Duration::ZERO)),
         TrayCommand::OpenSettings => queue(Task::OpenSettings),
         TrayCommand::Quit => queue(Task::Quit),
@@ -383,6 +451,7 @@ pub fn run(autostarted: bool) -> Result<(), AppError> {
         hotkeys,
         tray,
         busy: None,
+        settings_open: false,
     };
     if let Some(Err(err)) = loaded {
         toast::show(&fill(i18n::text().default_settings_used, &[&err]));

@@ -16,6 +16,8 @@ use crate::i18n;
 pub enum TrayCommand {
     /// Chosen in the menu, which needs a moment to fade out before capturing.
     Run(Action),
+    /// Region capture after a short delay, for menus that close when focus moves.
+    Later,
     /// A left click on the icon.
     Click,
     OpenSettings,
@@ -74,7 +76,11 @@ fn build_menu(on_command: &CommandHandler) -> Result<Menu, AppError> {
     let text = i18n::text();
     let menu = Menu::new();
     let mut commands: Vec<(MenuId, TrayCommand)> = Vec::new();
-    for action in Action::ALL {
+    // Capturing the window in front from the menu would capture the taskbar instead.
+    for action in Action::ALL
+        .into_iter()
+        .filter(|action| *action != Action::CaptureWindow)
+    {
         add_item(
             &menu,
             &mut commands,
@@ -82,6 +88,12 @@ fn build_menu(on_command: &CommandHandler) -> Result<Menu, AppError> {
             TrayCommand::Run(action),
         )?;
     }
+    add_item(
+        &menu,
+        &mut commands,
+        text.capture_region_later,
+        TrayCommand::Later,
+    )?;
     menu.append(&PredefinedMenuItem::separator())
         .map_err(tray_error)?;
     add_item(

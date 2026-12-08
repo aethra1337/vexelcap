@@ -6,6 +6,26 @@ All notable changes to Vexelcap are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Magnifier while selecting: enlarged pixels, screen position and colour under the pointer.
+- Arrow keys move the pointer while selecting (1 px, `Shift` 10 px), and move the selection or
+  a selected shape while editing; `Ctrl`+arrows resize the selection.
+- Select tool (`V`): pick a drawn shape, drag it to move it, `Delete` to remove it; moves and
+  deletions are undoable.
+- New shortcuts: capture the active window (`Alt+Shift+W`) and capture the last region again
+  (`Alt+Shift+A`), both straight to the clipboard.
+- Delayed region capture (3 s) in the tray menu.
+- Offline text recognition with the Windows OCR engine when Google Lens cannot be reached.
+- Local log file and a **Copy diagnostic info** button in Settings → General.
+- Build provenance attestations for release executables.
+- Dependabot and cargo-deny checks for dependencies.
+
+### Changed
+
+- Shortcuts keep working while the settings window is open.
+- GitHub Actions are pinned to commit hashes.
+
 ## [0.1.1] - 2026-12-01
 
 ### Added

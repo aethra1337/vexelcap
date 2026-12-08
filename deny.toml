@@ -1,0 +1,35 @@
+# cargo-deny settings, checked by the "dependencies" job in .github/workflows/release.yml.
+
+[graph]
+# Vexelcap only builds for Windows; checking other platforms would pull in crates never used.
+targets = ["x86_64-pc-windows-msvc"]
+
+[advisories]
+# Known vulnerabilities in any crate fail the check. Unmaintained crates only count when we
+# depend on them directly, since transitive ones are for their own maintainers to replace.
+unmaintained = "workspace"
+ignore = []
+
+[licenses]
+# Permissive licences compatible with Vexelcap's MIT licence.
+allow = [
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "ISC",
+    "MIT",
+    "Unicode-3.0",
+    "Zlib",
+]
+confidence-threshold = 0.9
+
+[bans]
+# The Windows crates come in several versions through different dependencies; that only costs
+# build time, so it is allowed.
+multiple-versions = "allow"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"

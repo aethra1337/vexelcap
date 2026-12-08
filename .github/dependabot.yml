@@ -1,0 +1,22 @@
+# Weekly update pull requests for Rust crates and the pinned GitHub Actions.
+version: 2
+updates:
+  - package-ecosystem: cargo
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # Minor and patch updates arrive together; major ones get their own pull request.
+      rust-minor:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      actions-minor:
+        patterns: ["*"]
+        update-types: [minor, patch]

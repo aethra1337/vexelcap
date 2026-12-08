@@ -13,8 +13,10 @@ mod export;
 mod hotkey;
 mod i18n;
 mod ipc;
+mod log;
 mod net;
 mod ocr;
+mod offline_ocr;
 mod printscreen;
 mod toast;
 mod tray;
@@ -30,6 +32,15 @@ static GLOBAL: mimalloc::MiMalloc = mimalloc::MiMalloc;
 /// with a mode argument.
 fn main() -> ExitCode {
     let mode = std::env::args().nth(1);
+    let process = match mode.as_deref() {
+        Some(ipc::OVERLAY_ARG) => "overlay",
+        Some(ipc::SETTINGS_ARG) => "settings",
+        _ => "background",
+    };
+    log::init(process);
+    if process == "background" {
+        log::info(&format!("start {}", env!("CARGO_PKG_VERSION")));
+    }
     let result = match mode.as_deref() {
         Some(ipc::OVERLAY_ARG) => ui::run_overlay(),
         Some(ipc::SETTINGS_ARG) => ui::run_settings(),
@@ -39,6 +50,7 @@ fn main() -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(err) => {
+            log::error(&err.to_string());
             ui::show_error(&err.to_string());
             ExitCode::FAILURE
         }

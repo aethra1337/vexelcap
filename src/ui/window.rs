@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use windows::core::{w, HSTRING};
-use windows::Win32::Foundation::{BOOL, HWND, LPARAM, RECT};
+use windows::Win32::Foundation::{BOOL, HWND, LPARAM, POINT, RECT};
 use windows::Win32::Graphics::Dwm::{
     DwmGetWindowAttribute, DwmSetWindowAttribute, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS,
     DWMWA_TRANSITIONS_FORCEDISABLED,
@@ -23,10 +23,10 @@ use windows::Win32::UI::Shell::{
     FOS_PATHMUSTEXIST, FOS_PICKFOLDERS, SIGDN_FILESYSPATH,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    EnumWindows, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect, GetWindowThreadProcessId,
-    IsIconic, IsWindowVisible, MessageBoxW, SetForegroundWindow, SetWindowPos, ShowWindow,
-    GWL_EXSTYLE, HWND_TOPMOST, MB_ICONERROR, MB_OK, SWP_NOACTIVATE, SW_HIDE, WS_EX_NOACTIVATE,
-    WS_EX_TRANSPARENT,
+    EnumWindows, GetCursorPos, GetForegroundWindow, GetWindowLongPtrW, GetWindowRect,
+    GetWindowThreadProcessId, IsIconic, IsWindowVisible, MessageBoxW, SetCursorPos,
+    SetForegroundWindow, SetWindowPos, ShowWindow, GWL_EXSTYLE, HWND_TOPMOST, MB_ICONERROR, MB_OK,
+    SWP_NOACTIVATE, SW_HIDE, WS_EX_NOACTIVATE, WS_EX_TRANSPARENT,
 };
 
 use crate::error::AppError;
@@ -224,6 +224,18 @@ pub fn visible_windows() -> Vec<RECT> {
         )
     };
     search.found
+}
+
+/// Moves the mouse pointer by whole physical pixels, for precise selection from the keyboard.
+pub fn move_cursor(dx: i32, dy: i32) {
+    let mut point = POINT::default();
+    // SAFETY: `point` is a live POINT that GetCursorPos fills in; SetCursorPos takes plain
+    // values. Either call failing only leaves the pointer where it is.
+    unsafe {
+        if GetCursorPos(&mut point).is_ok() {
+            let _ = SetCursorPos(point.x.saturating_add(dx), point.y.saturating_add(dy));
+        }
+    }
 }
 
 /// Whether a key is held down right now, by Windows virtual-key code.

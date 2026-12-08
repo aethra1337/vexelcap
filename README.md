@@ -26,13 +26,18 @@
 ## Features
 
 - **Region capture** (`Alt+Shift+S`) – the screen freezes; drag to select an area or click a
-  window to select it. Handles on the edges and corners resize the selection at any time.
-- **Full-screen capture** (`Alt+Shift+F`) – every monitor straight to the clipboard.
+  window to select it. A magnifier shows the pixels, position and colour under the pointer, and
+  the arrow keys move it pixel by pixel. Handles and arrow keys adjust the selection afterwards.
+- **One-key captures** – full screen (`Alt+Shift+F`), the active window (`Alt+Shift+W`) or the
+  last selected region again (`Alt+Shift+A`), straight to the clipboard; a delayed region
+  capture from the tray menu catches menus that close on focus changes.
 - **Annotation** – arrow, box, ellipse, pen, highlighter, text, numbered steps, blur and
-  pixelate, with colours, three stroke widths and undo / redo.
+  pixelate, with colours, three stroke widths and undo / redo. Drawn shapes can be picked,
+  moved and deleted with the select tool.
 - **Export** – copy to the clipboard or save as PNG, JPEG or lossless WebP with a file name
   template.
-- **Copy text (OCR)** – reads the text in the selection with Google Lens.
+- **Copy text (OCR)** – reads the text in the selection with Google Lens; when Lens cannot be
+  reached, the OCR engine built into Windows reads it offline instead.
 - **Upload** – puts the image on [x0.at](https://x0.at) and copies the link.
 - **Your shortcuts** – change or remove every shortcut; PrintScreen can be taken over from the
   Windows Snipping Tool after a confirmation.
@@ -46,11 +51,13 @@ Get `vexelcap.exe` from the [Releases](https://github.com/aethra1337/vexelcap/re
 run it – there is nothing to install. Vexelcap shows a short notice and moves to the tray.
 Start it again to open the settings.
 
-Releases are built from the tagged source by GitHub Actions and come with `SHA256SUMS.txt`,
-so you can check that your download is the file CI built:
+Releases are built from the tagged source by GitHub Actions and come with `SHA256SUMS.txt` and
+a [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations),
+so you can check that your download is the file CI built from this repository:
 
 ```powershell
 Get-FileHash .\vexelcap.exe -Algorithm SHA256
+gh attestation verify .\vexelcap.exe --repo aethra1337/vexelcap
 ```
 
 The exe is not code-signed. If Windows SmartScreen shows an "unrecognized app" warning, choose
@@ -61,9 +68,11 @@ The exe is not code-signed. If Windows SmartScreen shows an "unrecognized app" w
 
 | Action | How |
 |---|---|
-| Select a region | `Alt+Shift+S`, then drag or click a window (or left-click the tray icon) |
-| Adjust the selection | Drag the handles on the edges and corners |
-| Pick a tool | Toolbar, or `A` arrow · `R` box · `E` ellipse · `P` pen · `H` highlighter · `T` text · `N` step · `B` blur · `X` pixelate |
+| Select a region | `Alt+Shift+S`, then drag or click a window (or left-click the tray icon); arrow keys move the pointer by 1 px, `Shift` by 10 |
+| Adjust the selection | Drag the handles; arrow keys move it, `Ctrl`+arrows resize it |
+| Capture without the editor | `Alt+Shift+F` full screen · `Alt+Shift+W` active window · `Alt+Shift+A` last region again |
+| Pick a tool | Toolbar, or `V` select · `A` arrow · `R` box · `E` ellipse · `P` pen · `H` highlighter · `T` text · `N` step · `B` blur · `X` pixelate |
+| Move or delete a shape | `V`, then drag the shape or use the arrow keys; `Delete` removes it |
 | Write text | `T`, click, type; `Enter` finishes, `Shift+Enter` adds a line, `Esc` discards |
 | Undo / redo | `Ctrl+Z` / `Ctrl+Y` |
 | Copy | `Ctrl+C` or `Enter` |
@@ -87,13 +96,16 @@ Vexelcap goes online for exactly two buttons and nothing else:
 
 - **Copy text** sends the selected image to Google. It uses the unofficial endpoint behind
   Chrome's Lens feature, so it may stop working if Google changes it; you can enter your own
-  Google API key in the settings.
+  Google API key in the settings. If Lens cannot be reached, the text is read offline by
+  Windows' own OCR, and nothing is sent.
 - **Upload** publishes the image on x0.at. Files stay there for 3 to 100 days depending on their
   size (screenshots usually about 100 days), cannot be deleted, and anyone with the link can
   open them. Vexelcap asks before the first upload.
 
 It writes to the registry only when you turn on **Start with Windows** or hand the PrintScreen
-key to Vexelcap.
+key to Vexelcap. Starts, errors and crashes are written to a local log,
+`%APPDATA%\Vexelcap\vexelcap.log`, without images, clipboard contents or recognised text;
+**Settings → General → Copy diagnostic info** copies its last lines for a bug report.
 
 ### Privacy policy
 

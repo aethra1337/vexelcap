@@ -32,6 +32,18 @@ pub fn paint(painter: &Painter, rect: Rect, icon: Icon, color: Color32) {
         painter.add(Shape::line(points, stroke));
     };
     match icon {
+        Icon::Tool(Tool::Select) => {
+            line(&[
+                (0.25, 0.05),
+                (0.25, 0.8),
+                (0.43, 0.63),
+                (0.56, 0.93),
+                (0.68, 0.88),
+                (0.55, 0.58),
+                (0.8, 0.58),
+                (0.25, 0.05),
+            ]);
+        }
         Icon::Tool(Tool::Arrow) => {
             line(&[(0.1, 0.9), (0.85, 0.15)]);
             line(&[(0.4, 0.15), (0.85, 0.15), (0.85, 0.6)]);

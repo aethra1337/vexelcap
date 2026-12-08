@@ -4,22 +4,56 @@ use std::ffi::c_void;
 use std::ptr;
 
 use image::RgbaImage;
-use windows::Win32::Foundation::{HANDLE, HWND};
-use windows::Win32::Graphics::Dwm::DwmFlush;
+use windows::Win32::Foundation::{HANDLE, HWND, RECT};
+use windows::Win32::Graphics::Dwm::{DwmFlush, DwmGetWindowAttribute, DWMWA_EXTENDED_FRAME_BOUNDS};
 use windows::Win32::Graphics::Gdi::{
     BitBlt, CreateCompatibleDC, CreateDIBSection, DeleteDC, DeleteObject, GdiFlush, GetDC,
     ReleaseDC, SelectObject, BITMAPINFO, BITMAPINFOHEADER, BI_RGB, CAPTUREBLT, DIB_RGB_COLORS,
     HBITMAP, HDC, HGDIOBJ, SRCCOPY,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetSystemMetrics, SM_CXVIRTUALSCREEN, SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
+    GetForegroundWindow, GetSystemMetrics, GetWindowRect, IsIconic, SM_CXVIRTUALSCREEN,
+    SM_CYVIRTUALSCREEN, SM_XVIRTUALSCREEN, SM_YVIRTUALSCREEN,
 };
 
-use super::{bgra_to_rgba, CaptureBackend, Frame};
+use super::{bgra_to_rgba, CaptureBackend, Frame, ScreenArea};
 use crate::error::AppError;
 use crate::i18n;
 
 pub struct GdiBackend;
+
+/// Where the window in front is on the screen, without the invisible resize borders of
+/// Windows 10/11; `None` when there is no visible window in front.
+pub fn foreground_window_area() -> Option<ScreenArea> {
+    // SAFETY: plain queries about the window in front; `rect` is a live RECT of the size
+    // passed, which the calls fill in.
+    let rect = unsafe {
+        let window = GetForegroundWindow();
+        if window.is_invalid() || IsIconic(window).as_bool() {
+            return None;
+        }
+        let mut rect = RECT::default();
+        let extended = DwmGetWindowAttribute(
+            window,
+            DWMWA_EXTENDED_FRAME_BOUNDS,
+            ptr::from_mut(&mut rect).cast(),
+            std::mem::size_of::<RECT>() as u32,
+        )
+        .is_ok();
+        if !extended && GetWindowRect(window, &mut rect).is_err() {
+            return None;
+        }
+        rect
+    };
+    let width = u32::try_from(rect.right - rect.left).ok()?;
+    let height = u32::try_from(rect.bottom - rect.top).ok()?;
+    (width > 1 && height > 1).then_some(ScreenArea {
+        x: rect.left,
+        y: rect.top,
+        width,
+        height,
+    })
+}
 
 impl CaptureBackend for GdiBackend {
     fn capture_desktop(&mut self) -> Result<Frame, AppError> {

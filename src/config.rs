@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::annotate::Tool;
 use crate::app::{Action, APP_NAME};
+use crate::capture::ScreenArea;
 use crate::error::AppError;
 use crate::export::{self, FileFormat, SaveOptions};
 use crate::i18n::{self, Language};
@@ -21,6 +22,8 @@ pub struct Config {
     pub editor: EditorConfig,
     /// The user already answered whether Windows may keep the PrintScreen key.
     pub print_screen_asked: bool,
+    /// The area selected last time, for "capture the last region again".
+    pub last_region: Option<ScreenArea>,
 }
 
 /// The annotation tool, colour and thickness used last time.
@@ -110,6 +113,8 @@ impl ExportConfig {
 pub struct HotkeyConfig {
     pub capture_region: Option<String>,
     pub capture_fullscreen: Option<String>,
+    pub capture_window: Option<String>,
+    pub repeat_region: Option<String>,
 }
 
 impl Default for HotkeyConfig {
@@ -117,6 +122,8 @@ impl Default for HotkeyConfig {
         Self {
             capture_region: Some("Alt+Shift+S".to_owned()),
             capture_fullscreen: Some("Alt+Shift+F".to_owned()),
+            capture_window: Some("Alt+Shift+W".to_owned()),
+            repeat_region: Some("Alt+Shift+A".to_owned()),
         }
     }
 }
@@ -126,6 +133,8 @@ impl HotkeyConfig {
         match action {
             Action::CaptureRegion => self.capture_region.as_deref(),
             Action::CaptureFullscreen => self.capture_fullscreen.as_deref(),
+            Action::CaptureWindow => self.capture_window.as_deref(),
+            Action::RepeatRegion => self.repeat_region.as_deref(),
         }
     }
 
@@ -133,6 +142,8 @@ impl HotkeyConfig {
         match action {
             Action::CaptureRegion => self.capture_region = shortcut,
             Action::CaptureFullscreen => self.capture_fullscreen = shortcut,
+            Action::CaptureWindow => self.capture_window = shortcut,
+            Action::RepeatRegion => self.repeat_region = shortcut,
         }
     }
 }

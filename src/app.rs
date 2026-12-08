@@ -4,11 +4,11 @@ use std::time::Instant;
 
 use image::RgbaImage;
 
-use crate::capture::CaptureBackend;
+use crate::capture::{CaptureBackend, ScreenArea};
 use crate::error::AppError;
 use crate::export::{self, ClipboardSink, SaveOptions, Timestamp};
 use crate::i18n::{self, fill};
-use crate::{ocr, upload};
+use crate::{ocr, offline_ocr, upload};
 
 pub const APP_NAME: &str = "Vexelcap";
 
@@ -17,16 +17,27 @@ pub const APP_NAME: &str = "Vexelcap";
 pub enum Action {
     CaptureRegion,
     CaptureFullscreen,
+    /// Copies the window in front, without opening the editor.
+    CaptureWindow,
+    /// Copies the area selected last time again, without opening the editor.
+    RepeatRegion,
 }
 
 impl Action {
-    pub const ALL: [Action; 2] = [Action::CaptureRegion, Action::CaptureFullscreen];
+    pub const ALL: [Action; 4] = [
+        Action::CaptureRegion,
+        Action::CaptureFullscreen,
+        Action::CaptureWindow,
+        Action::RepeatRegion,
+    ];
 
     pub fn label(self) -> &'static str {
         let text = i18n::text();
         match self {
             Action::CaptureRegion => text.capture_region,
             Action::CaptureFullscreen => text.capture_fullscreen,
+            Action::CaptureWindow => text.capture_window,
+            Action::RepeatRegion => text.repeat_region,
         }
     }
 }
@@ -51,9 +62,26 @@ pub fn execute(request: Request, clipboard: &mut dyn ClipboardSink) -> Result<St
             Ok(fill(text.saved, &[&path.display()]))
         }
         Request::Ocr(image, api_key) => {
-            let recognised = ocr::recognize(&image, &api_key)?;
+            let (recognised, message) = match ocr::recognize(&image, &api_key) {
+                Ok(recognised) => (recognised, text.text_copied),
+                // Google Lens reads more reliably, so Windows OCR only steps in when Lens
+                // cannot be reached or refuses the request.
+                Err(AppError::Network(reason)) => {
+                    crate::log::info(&format!(
+                        "Google Lens unavailable, using Windows OCR: {reason}"
+                    ));
+                    match offline_ocr::recognize(&image) {
+                        Ok(recognised) => (recognised, text.text_copied_offline),
+                        Err(AppError::NoText) => return Err(AppError::NoText),
+                        Err(local) => {
+                            return Err(AppError::Network(format!("{reason}; {local}")));
+                        }
+                    }
+                }
+                Err(other) => return Err(other),
+            };
             clipboard.copy_text(&recognised)?;
-            Ok(fill(text.text_copied, &[&recognised.chars().count()]))
+            Ok(fill(message, &[&recognised.chars().count()]))
         }
         Request::Upload(image) => {
             let link = upload::upload(&image)?;
@@ -71,6 +99,21 @@ pub fn copy_fullscreen(
     let started = Instant::now();
     let frame = backend.capture_desktop()?;
     copy(&frame.image, clipboard, started)
+}
+
+/// Captures the desktop and copies the part of it at `area` to the clipboard.
+pub fn copy_area(
+    backend: &mut dyn CaptureBackend,
+    clipboard: &mut dyn ClipboardSink,
+    area: ScreenArea,
+) -> Result<String, AppError> {
+    let started = Instant::now();
+    let frame = backend.capture_desktop()?;
+    let image = frame
+        .region_of(area)
+        .and_then(|region| crate::capture::crop(&frame.image, region))
+        .ok_or_else(|| AppError::Capture(i18n::text().area_outside.to_owned()))?;
+    copy(&image, clipboard, started)
 }
 
 fn copy(

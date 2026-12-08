@@ -9,6 +9,7 @@ mod ellipse;
 mod highlight;
 mod pen;
 mod rect;
+mod select;
 mod step;
 mod text;
 
@@ -19,6 +20,7 @@ use image::RgbaImage;
 pub use self::arrow::head as arrow_head;
 pub use self::ellipse::outline as ellipse_outline;
 pub use self::highlight::{band as highlight_band, ALPHA as HIGHLIGHT_ALPHA};
+pub use self::select::shape_at;
 pub use self::text::Font;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq)]
@@ -183,6 +185,8 @@ pub enum Shape {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Tool {
+    /// Picks a drawn shape to move or delete it.
+    Select,
     Arrow,
     Rect,
     Ellipse,
@@ -195,7 +199,8 @@ pub enum Tool {
 }
 
 impl Tool {
-    pub const ALL: [Tool; 9] = [
+    pub const ALL: [Tool; 10] = [
+        Tool::Select,
         Tool::Arrow,
         Tool::Rect,
         Tool::Ellipse,
@@ -208,29 +213,118 @@ impl Tool {
     ];
 }
 
+/// One undoable change to the list of shapes.
+#[derive(Debug, Clone)]
+enum Edit {
+    Add(Shape),
+    Remove(usize, Shape),
+    Replace {
+        index: usize,
+        before: Shape,
+        after: Shape,
+    },
+}
+
 /// The shapes drawn so far, with undo and redo.
 #[derive(Debug, Default)]
 pub struct Document {
     shapes: Vec<Shape>,
-    undone: Vec<Shape>,
+    done: Vec<Edit>,
+    undone: Vec<Edit>,
 }
 
 impl Document {
     pub fn push(&mut self, shape: Shape) {
-        self.shapes.push(shape);
+        self.record(Edit::Add(shape));
+    }
+
+    /// Removes the shape at `index`; returns false when there is none.
+    pub fn remove(&mut self, index: usize) -> bool {
+        match self.shapes.get(index).cloned() {
+            Some(shape) => {
+                self.record(Edit::Remove(index, shape));
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Puts `after` in place of the shape at `index` as one undoable step.
+    pub fn replace(&mut self, index: usize, after: Shape) -> bool {
+        match self.shapes.get(index).cloned() {
+            Some(before) if before != after => {
+                self.record(Edit::Replace {
+                    index,
+                    before,
+                    after,
+                });
+                true
+            }
+            _ => false,
+        }
+    }
+
+    fn record(&mut self, edit: Edit) {
+        self.apply(&edit);
+        self.done.push(edit);
         self.undone.clear();
     }
 
+    // The history replays edits in stack order, so every index is valid when it is used; the
+    // checks only keep a broken history from panicking.
+    fn apply(&mut self, edit: &Edit) {
+        match edit {
+            Edit::Add(shape) => self.shapes.push(shape.clone()),
+            Edit::Remove(index, _) => {
+                if *index < self.shapes.len() {
+                    self.shapes.remove(*index);
+                }
+            }
+            Edit::Replace { index, after, .. } => {
+                if let Some(slot) = self.shapes.get_mut(*index) {
+                    *slot = after.clone();
+                }
+            }
+        }
+    }
+
+    fn revert(&mut self, edit: &Edit) {
+        match edit {
+            Edit::Add(_) => {
+                self.shapes.pop();
+            }
+            Edit::Remove(index, shape) => {
+                let index = (*index).min(self.shapes.len());
+                self.shapes.insert(index, shape.clone());
+            }
+            Edit::Replace { index, before, .. } => {
+                if let Some(slot) = self.shapes.get_mut(*index) {
+                    *slot = before.clone();
+                }
+            }
+        }
+    }
+
     pub fn undo(&mut self) -> bool {
-        self.shapes.pop().map(|s| self.undone.push(s)).is_some()
+        let Some(edit) = self.done.pop() else {
+            return false;
+        };
+        self.revert(&edit);
+        self.undone.push(edit);
+        true
     }
 
     pub fn redo(&mut self) -> bool {
-        self.undone.pop().map(|s| self.shapes.push(s)).is_some()
+        let Some(edit) = self.undone.pop() else {
+            return false;
+        };
+        self.apply(&edit);
+        self.done.push(edit);
+        true
     }
 
     pub fn can_undo(&self) -> bool {
-        !self.shapes.is_empty()
+        !self.done.is_empty()
     }
 
     pub fn can_redo(&self) -> bool {
@@ -481,6 +575,31 @@ pub(crate) mod tests {
         document.push(blur(3.0));
         assert!(!document.can_redo());
         assert_eq!(document.shapes(), [blur(3.0)]);
+    }
+
+    #[test]
+    fn removing_and_replacing_are_undone_in_order() {
+        let mut document = Document::default();
+        let blur = |x: f32| Shape::Blur {
+            bounds: Bounds::from_corners(Point::new(x, x), Point::new(9.0, 9.0)),
+        };
+        document.push(blur(1.0));
+        document.push(blur(2.0));
+        document.push(blur(3.0));
+        assert!(document.replace(0, blur(5.0)));
+        assert!(
+            !document.replace(0, blur(5.0)),
+            "an identical shape is no change"
+        );
+        assert!(document.remove(1));
+        assert!(!document.remove(7));
+        assert_eq!(document.shapes(), [blur(5.0), blur(3.0)]);
+        assert!(document.undo());
+        assert_eq!(document.shapes(), [blur(5.0), blur(2.0), blur(3.0)]);
+        assert!(document.undo());
+        assert_eq!(document.shapes(), [blur(1.0), blur(2.0), blur(3.0)]);
+        assert!(document.redo() && document.redo());
+        assert_eq!(document.shapes(), [blur(5.0), blur(3.0)]);
     }
 
     #[test]
