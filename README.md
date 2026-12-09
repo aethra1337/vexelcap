@@ -38,7 +38,8 @@
   template.
 - **Copy text (OCR)** – reads the text in the selection with Google Lens; when Lens cannot be
   reached, the OCR engine built into Windows reads it offline instead.
-- **Upload** – puts the image on [x0.at](https://x0.at) and copies the link.
+- **Upload** – puts the image on [qu.ax](https://qu.ax), or on [tmpfiles.org](https://tmpfiles.org)
+  when qu.ax cannot be reached, and copies the link.
 - **Your shortcuts** – change or remove every shortcut; PrintScreen can be taken over from the
   Windows Snipping Tool after a confirmation.
 - **Out of the way** – lives in the system tray, starts with Windows if you want, and keeps
@@ -98,9 +99,9 @@ Vexelcap goes online for exactly two buttons and nothing else:
   Chrome's Lens feature, so it may stop working if Google changes it; you can enter your own
   Google API key in the settings. If Lens cannot be reached, the text is read offline by
   Windows' own OCR, and nothing is sent.
-- **Upload** publishes the image on x0.at. Files stay there for 3 to 100 days depending on their
-  size (screenshots usually about 100 days), cannot be deleted, and anyone with the link can
-  open them. Vexelcap asks before the first upload.
+- **Upload** publishes the image on qu.ax, where it stays for 30 days. If qu.ax cannot be
+  reached, it goes to tmpfiles.org instead, where it stays for 1 hour. Uploaded images cannot
+  be deleted, and anyone with the link can open them. Vexelcap asks before the first upload.
 
 It writes to the registry only when you turn on **Start with Windows** or hand the PrintScreen
 key to Vexelcap. Starts, errors and crashes are written to a local log,
@@ -112,7 +113,7 @@ key to Vexelcap. Starts, errors and crashes are written to a local log,
 This program will not transfer any information to other networked systems unless specifically
 requested by the user or the person installing or operating it. The only such requests are the
 **Copy text** button (the selected image goes to Google's Lens service) and the **Upload** button
-(the image is published on x0.at); both are described above, and both are covered by the
+(the image is published on qu.ax or tmpfiles.org); both are described above, and both are covered by the
 privacy policies of those services.
 
 ## Code signing
@@ -158,7 +159,7 @@ src/
   capture/                       screen capture with GDI BitBlt
   annotate/                      shapes, undo history, rasterising
   app.rs, export.rs              finishing actions; clipboard and PNG/JPEG/WebP files
-  ocr.rs, upload.rs, net.rs      Google Lens, x0.at, WinHTTP
+  ocr.rs, upload.rs, net.rs      Google Lens, qu.ax/tmpfiles.org, WinHTTP
   ui/                            capture overlay, toolbar, settings, theme
   hotkey.rs, tray.rs             global shortcuts, tray icon
   autostart.rs, printscreen.rs   Start with Windows, the PrintScreen setting

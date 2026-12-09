@@ -165,6 +165,7 @@ impl Daemon {
                     }
                     _ => select_region(),
                 };
+                release_freed_memory();
                 queue(Task::Finished(child, outcome));
             });
         if spawned.is_err() {
@@ -264,6 +265,18 @@ impl Daemon {
 }
 
 /// Captures the desktop and lets the user select and edit a part of it in a window process.
+/// Hands memory freed by this thread back to Windows. A desktop capture briefly needs a full
+/// screen of pixels; without this the allocator keeps those pages cached after the capture
+/// thread ends, and the background process stays about 11 MB larger than it needs to be.
+fn release_freed_memory() {
+    extern "C" {
+        // Exported by the mimalloc library that the `mimalloc` crate links in.
+        fn mi_collect(force: bool);
+    }
+    // SAFETY: mi_collect takes no pointers and only returns unused pages to the system.
+    unsafe { mi_collect(true) }
+}
+
 fn select_region() -> Option<Outcome> {
     let frame = match GdiBackend.capture_desktop() {
         Ok(frame) => frame,

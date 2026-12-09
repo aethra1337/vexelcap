@@ -203,7 +203,7 @@ pub static TR: Texts = Texts {
     color: "Renk",
     thickness: "Kalınlık",
     close: "Kapat",
-    online_note: "Metni kopyala görüntüyü Google'a, Yükle x0.at'e gönderir.",
+    online_note: "Metni kopyala görüntüyü Google'a, Yükle qu.ax'e (ulaşılamazsa tmpfiles.org'a) gönderir.",
     print_screen_question: "Vexelcap kısayollarından biri PrintScreen tuşunu kullanıyor, ancak Windows bu tuşa basıldığında Ekran Alıntısı Aracı'nı açıyor.\n\nPrintScreen tuşu Vexelcap'e bırakılsın mı? Bunu daha sonra Ayarlar > Genel bölümünden geri alabilirsiniz.",
     print_screen_setting: "PrintScreen tuşu Windows Ekran Alıntısı Aracı'nı açsın",
     print_screen_busy: "PrintScreen şu anda Windows Ekran Alıntısı Aracı'nı açıyor; Vexelcap kısayolu çalışmaz.",
@@ -216,10 +216,10 @@ pub static TR: Texts = Texts {
     diagnostics_hint: "Sürüm, Windows sürümü ve günlüğün son satırları; resim veya pano içeriği içermez.",
     diagnostics_copied: "Hata bilgisi panoya kopyalandı; hata bildirirken yapıştırın.",
     text_copied_offline: "Google Lens'e ulaşılamadı; metin Windows OCR ile okunup panoya kopyalandı ({0} karakter).",
-    uploaded: "Link panoya kopyalandı: {0}",
+    uploaded: "Link panoya kopyalandı ({1} açık kalır): {0}",
     upload_title: "Görüntü yüklensin mi?",
-    upload_warning: "Görüntü x0.at sitesine yüklenecek. Linki bilen herkes onu yaklaşık 100 gün boyunca görebilir \
-                     ve yüklenen görüntü silinemez. \
+    upload_warning: "Görüntü qu.ax sitesine, ulaşılamazsa tmpfiles.org'a yüklenecek. Linki bilen herkes onu \
+                     qu.ax'te 30 gün, tmpfiles.org'da 1 saat boyunca görebilir ve yüklenen görüntü silinemez. \
                      Kişisel veya gizli bilgi içermediğinden emin olun. Bu uyarı bir daha gösterilmez.",
     online: "Çevrim içi özellikler",
     lens_key: "Google Lens anahtarı",
@@ -289,7 +289,7 @@ pub static EN: Texts = Texts {
     color: "Colour",
     thickness: "Thickness",
     close: "Close",
-    online_note: "Copy text sends the image to Google, Upload sends it to x0.at.",
+    online_note: "Copy text sends the image to Google, Upload sends it to qu.ax (or tmpfiles.org if unreachable).",
     print_screen_question: "One of the Vexelcap shortcuts uses the PrintScreen key, but Windows opens the Snipping Tool when it is pressed.\n\nLet Vexelcap have the PrintScreen key? You can undo this later in Settings > General.",
     print_screen_setting: "PrintScreen key opens the Windows Snipping Tool",
     print_screen_busy: "PrintScreen currently opens the Windows Snipping Tool, so the Vexelcap shortcut does not work.",
@@ -302,10 +302,10 @@ pub static EN: Texts = Texts {
     diagnostics_hint: "Version, Windows version and the last lines of the log; no images or clipboard contents.",
     diagnostics_copied: "Diagnostic info copied; paste it into your bug report.",
     text_copied_offline: "Google Lens was unreachable; the text was read with Windows OCR and copied ({0} characters).",
-    uploaded: "Link copied to the clipboard: {0}",
+    uploaded: "Link copied to the clipboard (works for {1}): {0}",
     upload_title: "Upload the image?",
-    upload_warning: "The image will be uploaded to x0.at. Anyone with the link can see it for about 100 days, \
-                     and it cannot be deleted. \
+    upload_warning: "The image will be uploaded to qu.ax, or to tmpfiles.org if qu.ax is unreachable. Anyone with \
+                     the link can see it for 30 days on qu.ax or 1 hour on tmpfiles.org, and it cannot be deleted. \
                      Make sure it contains no personal or confidential information. This warning is not shown again.",
     online: "Online features",
     lens_key: "Google Lens key",

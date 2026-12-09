@@ -84,9 +84,9 @@ pub fn execute(request: Request, clipboard: &mut dyn ClipboardSink) -> Result<St
             Ok(fill(message, &[&recognised.chars().count()]))
         }
         Request::Upload(image) => {
-            let link = upload::upload(&image)?;
-            clipboard.copy_text(&link)?;
-            Ok(fill(text.uploaded, &[&link]))
+            let uploaded = upload::upload(&image)?;
+            clipboard.copy_text(&uploaded.link)?;
+            Ok(fill(text.uploaded, &[&uploaded.link, &uploaded.kept]))
         }
     }
 }

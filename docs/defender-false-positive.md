@@ -37,7 +37,7 @@ the PrintScreen key after a confirmation dialog). The executable starts a
 second copy of itself for the capture and settings windows.
 It connects to the network only when the user clicks "Copy text"
 (HTTPS POST of the selected image to lensfrontend-pa.googleapis.com for
-text recognition) or "Upload" (HTTPS POST to x0.at),
+text recognition) or "Upload" (HTTPS POST to qu.ax, or tmpfiles.org as a fallback),
 using the Windows WinHTTP API.
 
 Detection name: {DETECTION or "none - submitted for reputation"}

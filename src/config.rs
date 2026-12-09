@@ -53,7 +53,7 @@ pub struct OnlineConfig {
     pub lens_api_key: Option<String>,
     /// The user accepted that uploaded images are public. The key changed with the upload
     /// service, so that the warning is shown again for the new one.
-    #[serde(rename = "upload_confirmed_x0")]
+    #[serde(rename = "upload_confirmed_quax")]
     pub upload_confirmed: bool,
 }
 

@@ -23,8 +23,20 @@ All notable changes to Vexelcap are listed here. The format follows
 
 ### Changed
 
+- Uploads go to qu.ax (kept 30 days), falling back to tmpfiles.org (kept 1 hour) when qu.ax
+  cannot be reached; x0.at went offline. The confirmation is asked again once, and the message
+  after uploading says how long the link works.
 - Shortcuts keep working while the settings window is open.
 - GitHub Actions are pinned to commit hashes.
+
+### Fixed
+
+- The background process gives back the memory of a direct capture (active window, last
+  region, full screen) instead of staying about 11 MB larger afterwards.
+
+### Security
+
+- Updated `serde_json` to 1.0.157 (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659).
 
 ## [0.1.1] - 2026-12-01
 
