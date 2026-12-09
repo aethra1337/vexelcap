@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 
 PackageIdentifier: aethra1337.Vexelcap
-PackageVersion: 0.1.1
+PackageVersion: 0.2.0
 PackageLocale: en-US
 Publisher: aethra1337
 PublisherUrl: https://github.com/aethra1337
@@ -25,6 +25,6 @@ Tags:
 - screen-capture
 - screenshot
 - snipping-tool
-ReleaseNotesUrl: https://github.com/aethra1337/vexelcap/releases/tag/v0.1.1
+ReleaseNotesUrl: https://github.com/aethra1337/vexelcap/releases/tag/v0.2.0
 ManifestType: defaultLocale
 ManifestVersion: 1.28.0
