@@ -13,6 +13,9 @@ The exe was built from this tag by GitHub Actions.
 
 ```powershell
 Get-FileHash .\vexelcap.exe -Algorithm SHA256
+gh attestation verify .\vexelcap.exe --repo aethra1337/vexelcap
 ```
+
+The second command checks GitHub's build provenance record for this exe.
 
 See [CHANGELOG.md](https://github.com/aethra1337/vexelcap/blob/main/CHANGELOG.md) for what changed.

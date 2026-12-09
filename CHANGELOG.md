@@ -6,6 +6,8 @@ All notable changes to Vexelcap are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-09
+
 ### Added
 
 - Magnifier while selecting: enlarged pixels, screen position and colour under the pointer.
@@ -69,6 +71,7 @@ First public release (unsigned pre-release).
 - English and Turkish interface, following the Windows language on first start.
 - GitHub Actions build with formatting, linting, tests, size check and release publishing.
 
-[Unreleased]: https://github.com/aethra1337/vexelcap/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/aethra1337/vexelcap/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/aethra1337/vexelcap/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/aethra1337/vexelcap/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/aethra1337/vexelcap/releases/tag/v0.1.0
