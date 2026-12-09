@@ -26,7 +26,7 @@ thiserror = "2"
 tray-icon = "0.27"
 
 [dependencies.windows]
-version = "0.58"
+version = "0.101"
 features = [
     "Foundation",
     "Foundation_Collections",
