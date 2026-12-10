@@ -6,6 +6,15 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # These need code changes when their version moves (0.x releases break the API), so they
+    # are upgraded by hand.
+    ignore:
+      - dependency-name: eframe
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: egui
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: windows
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
     groups:
       # Minor and patch updates arrive together; major ones get their own pull request.
       rust-minor:

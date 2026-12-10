@@ -6,6 +6,10 @@ All notable changes to Vexelcap are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Updated `tray-icon` to 0.28, `global-hotkey` to 0.11 and the GitHub Actions used by the build.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added
