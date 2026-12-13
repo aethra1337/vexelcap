@@ -21,13 +21,21 @@ pub fn command_line(exe: &Path) -> String {
 }
 
 pub fn is_enabled() -> bool {
+    has_value(VALUE_NAME)
+}
+
+pub fn set_enabled(enabled: bool) -> Result<(), AppError> {
+    set_value(VALUE_NAME, enabled)
+}
+
+fn has_value(name: PCWSTR) -> bool {
     let mut size = 0_u32;
     // SAFETY: only the size of the value is queried; no buffer is written.
     let status = unsafe {
         RegGetValueW(
             HKEY_CURRENT_USER,
             RUN_KEY,
-            VALUE_NAME,
+            name,
             RRF_RT_REG_SZ,
             None,
             None,
@@ -37,11 +45,11 @@ pub fn is_enabled() -> bool {
     status == ERROR_SUCCESS
 }
 
-pub fn set_enabled(enabled: bool) -> Result<(), AppError> {
+fn set_value(name: PCWSTR, enabled: bool) -> Result<(), AppError> {
     let fail = |what: &str| AppError::Autostart(what.to_owned());
     if !enabled {
         // SAFETY: both names are static null-terminated strings.
-        let status = unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, RUN_KEY, VALUE_NAME) };
+        let status = unsafe { RegDeleteKeyValueW(HKEY_CURRENT_USER, RUN_KEY, name) };
         return if status == ERROR_SUCCESS || status == ERROR_FILE_NOT_FOUND {
             Ok(())
         } else {
@@ -58,7 +66,7 @@ pub fn set_enabled(enabled: bool) -> Result<(), AppError> {
         RegSetKeyValueW(
             HKEY_CURRENT_USER,
             RUN_KEY,
-            VALUE_NAME,
+            name,
             REG_SZ.0,
             Some(command.as_ptr().cast()),
             bytes,
@@ -84,17 +92,15 @@ mod tests {
         );
     }
 
-    /// Turns the entry on and off and then restores what was there before.
+    /// Uses its own value name: writing the real one would point the user's
+    /// autostart entry at the test executable.
     #[test]
     #[ignore = "writes to the user's registry"]
-    fn toggles_the_run_entry() {
-        let before = is_enabled();
-        set_enabled(true).expect("turning on failed");
-        let on = is_enabled();
-        set_enabled(false).expect("turning off failed");
-        let off = is_enabled();
-        set_enabled(before).expect("restoring failed");
-        assert!(on && !off);
-        assert_eq!(is_enabled(), before);
+    fn toggles_a_run_entry() {
+        let name = w!("VexelcapTest");
+        set_value(name, true).expect("turning on failed");
+        let on = has_value(name);
+        set_value(name, false).expect("turning off failed");
+        assert!(on && !has_value(name));
     }
 }
